@@ -1,0 +1,7 @@
+BANKANALYTICS RELEASE VALIDATION
+Python files checked: 18
+Python syntax errors: 0
+Data banks: CUB, DHANBANK, KARURVYSYA, KTKBANK, MAHABANK, SOUTHBANK
+Six-bank ML metrics file exists: True
+Six-bank ROC file exists: True
+Requirements file exists: True

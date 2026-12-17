@@ -1,0 +1,27 @@
+BANKANALYTICS — FINAL PROJECT RELEASE
+
+This ZIP contains the complete Streamlit application at repository-root level.
+It includes all six workspaces, supporting Python modules, data files, charts/assets,
+requirements, model outputs, and deployment notes.
+
+UPLOAD:
+1. Download this ZIP and extract it on your computer.
+2. Open the extracted BankAnalytics_Final_Release folder.
+3. Select ALL contents inside it (app.py, requirements.txt, data/, .streamlit/, etc.).
+4. Upload those contents directly into the ROOT of your existing GitHub repository.
+5. When GitHub asks, replace files with matching names.
+6. Commit changes, then open Streamlit Cloud > Manage app > Reboot.
+
+IMPORTANT:
+- Do not upload the outer folder as a nested folder.
+- Do not keep the old app.py or old supporting .py files alongside these new ones.
+- The project uses a PUBLIC DEMO dataset notice: do not describe the bundled prices or NIFTY proxy as verified live market quotations.
+- The six bank identifiers included are DHANBANK, CUB, MAHABANK, SOUTHBANK, KARURVYSYA, KTKBANK.
+- Six-bank ML is trained separately for each bank with Logistic Regression, Decision Tree and Random Forest, using chronological train/validation/test partitions and ROC/AUC diagnostics.
+- Portfolio & Risk includes optimization, goal programming, classroom simulation, Monte Carlo, rebalancing, portfolio risk contribution, stability/anomaly detection and decision support.
+- Trading & Backtesting includes the strategy simulator, advanced trading lab, integrated trading, mean reversion and GARCH/regime modules.
+- Six workspaces are Overview; Bank & Market Research; Machine Learning & Econometrics; Portfolio & Risk; Trading & Backtesting; Reports & Data.
+
+TESTING NOTE:
+Python source syntax is checked and six-bank feature/model training was tested in this environment.
+Streamlit Cloud deployment itself cannot be verified until you upload and reboot your app.
