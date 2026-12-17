@@ -598,3 +598,173 @@ def render_sixbank_portfolio(page: str, returns_frame: pd.DataFrame, rf: float):
         )
     st.download_button("Download selected six-bank portfolio weights (CSV)", weights.to_csv(index=False).encode(),
                        "six_bank_portfolio_weights.csv", "text/csv")
+
+
+def render_sixbank_entropy(bank: str, ohlcv: pd.DataFrame, prices: pd.DataFrame):
+    """Live six-bank entropy/Gini tree and chi-square screening from selected bank data."""
+    from sklearn.tree import export_text
+    from scipy.stats import chi2_contingency
+    st.header("Six-bank entropy and CHAID-style comparison")
+    st.caption("Models are refitted for the selected bank from the same chronological synthetic/authorized OHLCV sample used by the six-bank ML workspace.")
+    try:
+        d = _feature_frame(ohlcv, prices, bank)
+    except Exception as exc:
+        st.error(f"Could not prepare features for {BANK_LABELS.get(bank, bank)}: {exc}")
+        return
+    if len(d) < 100 or d.Target.nunique() < 2:
+        st.warning("Insufficient observations or target variation for a reliable tree comparison.")
+        return
+    cut = int(len(d) * .8)
+    train, test = d.iloc[:cut], d.iloc[cut:]
+    if len(test) < 20 or train.Target.nunique() < 2:
+        st.warning("The selected bank does not have enough chronological observations for a train/test comparison.")
+        return
+    Xtr, Xte = train[FEATURES], test[FEATURES]
+    ytr, yte = train.Target, test.Target
+    from sklearn.tree import DecisionTreeClassifier
+    from sklearn.metrics import accuracy_score, roc_auc_score
+    from sklearn.ensemble import RandomForestClassifier
+    rows = []
+    fitted = {}
+    for criterion in ["gini", "entropy"]:
+        model = DecisionTreeClassifier(criterion=criterion, max_depth=3, min_samples_leaf=15,
+                                       class_weight="balanced", random_state=42)
+        model.fit(Xtr, ytr)
+        prob = model.predict_proba(Xte)[:, 1]
+        auc = roc_auc_score(yte, prob) if yte.nunique() > 1 else np.nan
+        rows.append({"Model": f"Decision Tree ({criterion.title()})",
+                     "Test accuracy": accuracy_score(yte, model.predict(Xte)),
+                     "Test AUC": auc, "Depth": model.get_depth(), "Leaves": model.get_n_leaves()})
+        fitted[criterion] = model
+    rf = RandomForestClassifier(n_estimators=200, max_depth=5, min_samples_leaf=15,
+                                class_weight="balanced_subsample", random_state=42, n_jobs=-1)
+    rf.fit(Xtr, ytr)
+    rp = rf.predict_proba(Xte)[:, 1]
+    rows.append({"Model":"Random Forest (Gini)", "Test accuracy":accuracy_score(yte,rf.predict(Xte)),
+                 "Test AUC":roc_auc_score(yte,rp) if yte.nunique()>1 else np.nan,
+                 "Depth":max(t.get_depth() for t in rf.estimators_), "Leaves":sum(t.get_n_leaves() for t in rf.estimators_)})
+    st.subheader("Held-out model comparison")
+    comp = pd.DataFrame(rows)
+    st.dataframe(comp, hide_index=True, use_container_width=True)
+    st.bar_chart(comp.set_index("Model")[["Test accuracy", "Test AUC"]])
+    ent = fitted["entropy"]
+    st.subheader("Entropy decision tree")
+    st.latex(r"H(Y)=-\\sum_i p_i\\log_2(p_i),\\quad IG=H(parent)-\\sum_k\\frac{n_k}{n}H(child_k)")
+    st.write(f"Entropy tree depth: {ent.get_depth()} · leaves: {ent.get_n_leaves()}")
+    st.code(export_text(ent, feature_names=FEATURES), language="text")
+    importance = pd.DataFrame({"Feature":FEATURES,"Importance":ent.feature_importances_}).sort_values("Importance",ascending=False)
+    st.bar_chart(importance.set_index("Feature"))
+    st.subheader("Candidate chi-square tests (CHAID-style screening)")
+    chi_rows=[]
+    for feature in FEATURES:
+        vals = train[feature]
+        try:
+            bins = pd.qcut(vals, q=min(4, vals.nunique()), duplicates="drop")
+            tab = pd.crosstab(bins, ytr)
+            if tab.shape[0] > 1 and tab.shape[1] > 1:
+                stat, pv, dof, _ = chi2_contingency(tab)
+                chi_rows.append({"Feature":feature,"Chi-square":float(stat),"df":int(dof),
+                                 "p-value":float(pv),"Bins":int(tab.shape[0])})
+        except Exception:
+            continue
+    tests = pd.DataFrame(chi_rows)
+    if tests.empty:
+        st.info("No feature produced a valid multi-bin contingency table for chi-square testing.")
+    else:
+        tests = tests.sort_values("p-value")
+        st.dataframe(tests, hide_index=True)
+        top = tests.iloc[0]
+        st.caption(f"Smallest unadjusted p-value: {top.Feature} ({top['p-value']:.4g}). This is exploratory screening, not a full commercial CHAID implementation; serial dependence and multiple testing limit inference.")
+    st.caption("Chronological 80/20 split. No random shuffling. Test metrics are descriptive and may be weak; they do not imply trading profitability.")
+
+
+def render_sixbank_lag(bank: str, prices: pd.DataFrame):
+    """Selected-bank distributed lag regression against the Nifty proxy."""
+    st.header("Six-bank distributed lag model")
+    st.caption("Selected-bank daily returns explained by own lagged returns and current/prior Nifty proxy returns. Public demo inputs are synthetic.")
+    p = prices.copy()
+    p["Date"] = pd.to_datetime(p["Date"], errors="coerce")
+    p = p.dropna(subset=["Date"]).set_index("Date").sort_index()
+    if bank not in p or "NIFTY" not in p:
+        st.warning("Selected bank and NIFTY series are both required.")
+        return
+    ret = p[[bank, "NIFTY"]].apply(pd.to_numeric, errors="coerce").pct_change(fill_method=None)
+    q = pd.DataFrame({"Bank return":ret[bank], "Nifty return":ret["NIFTY"]})
+    maxlag = st.slider("Maximum Nifty lag", 0, 5, 3)
+    for lag in range(maxlag + 1):
+        q[f"Nifty lag {lag}"] = q["Nifty return"].shift(lag)
+    q["Bank lag 1"] = q["Bank return"].shift(1)
+    q = q.replace([np.inf,-np.inf],np.nan).dropna()
+    if len(q) < 100:
+        st.warning("Insufficient complete observations for the selected lag specification.")
+        return
+    features = ["Bank lag 1"] + [f"Nifty lag {i}" for i in range(maxlag+1)]
+    split = int(len(q)*.7)
+    train, test = q.iloc[:split], q.iloc[split:]
+    Xtr = np.column_stack([np.ones(len(train)), train[features].to_numpy()])
+    Xte = np.column_stack([np.ones(len(test)), test[features].to_numpy()])
+    beta = np.linalg.lstsq(Xtr, train["Bank return"].to_numpy(), rcond=None)[0]
+    fitted = Xtr @ beta
+    pred = Xte @ beta
+    ytr, yte = train["Bank return"].to_numpy(), test["Bank return"].to_numpy()
+    sse = float(np.sum((ytr-fitted)**2)); sst=float(np.sum((ytr-ytr.mean())**2))
+    r2 = 1-sse/sst if sst else np.nan
+    rmse = float(np.sqrt(np.mean((yte-pred)**2)))
+    coef = pd.DataFrame({"Term":["Intercept"]+features,"Coefficient":beta})
+    c1,c2,c3=st.columns(3)
+    c1.metric("Training R²",f"{r2:.3f}")
+    c2.metric("Test RMSE",f"{rmse:.5f}")
+    c3.metric("Observations",f"{len(q):,}")
+    st.subheader("Estimated coefficients")
+    st.dataframe(coef,hide_index=True)
+    st.bar_chart(coef.set_index("Term").Coefficient)
+    st.latex(r"r_{i,t}=\\alpha+\\phi r_{i,t-1}+\\sum_{j=0}^{q}\\beta_j r_{m,t-j}+\\epsilon_t")
+    st.subheader("Held-out actual vs fitted")
+    view=pd.DataFrame({"Actual":test["Bank return"],"Predicted":pred},index=test.index)
+    st.line_chart(view)
+    st.caption("70/30 chronological split. OLS coefficients are associations, not causal effects. The contemporaneous Nifty term is not an advance forecast; no HAC standard errors are reported in this interactive fallback.")
+
+
+def render_sixbank_decision(prices: pd.DataFrame, risk_free_rate: float):
+    """Six-bank descriptive investment decision support and long-only minimum-variance portfolio."""
+    st.header("Six-bank investment decision support")
+    st.caption("Descriptive historical comparison and illustrative long-only portfolio optimization; not personalized advice.")
+    p=prices.copy()
+    p["Date"]=pd.to_datetime(p["Date"],errors="coerce")
+    p=p.dropna(subset=["Date"]).set_index("Date").sort_index()
+    codes=[c for c in BANK_CODES if c in p.columns]
+    returns=p[codes].apply(pd.to_numeric,errors="coerce").pct_change(fill_method=None).dropna(how="all")
+    if len(codes)<2 or len(returns)<60:
+        st.warning("At least two bank series and 60 return observations are required.")
+        return
+    ann_mean=returns.mean()*252
+    ann_vol=returns.std()*np.sqrt(252)
+    sharpe=(ann_mean-risk_free_rate)/ann_vol.replace(0,np.nan)
+    wealth=(1+returns.fillna(0)).cumprod()
+    drawdown=wealth/wealth.cummax()-1
+    summary=pd.DataFrame({"Bank":[BANK_LABELS[c] for c in codes],"Code":codes,
+                          "Annualized return":[ann_mean[c] for c in codes],
+                          "Annualized volatility":[ann_vol[c] for c in codes],
+                          "Sharpe":[sharpe[c] for c in codes],
+                          "Maximum drawdown":[drawdown[c].min() for c in codes]})
+    st.subheader("Historical bank scorecard")
+    st.dataframe(summary.style.format({"Annualized return":"{:.2%}","Annualized volatility":"{:.2%}","Sharpe":"{:.3f}","Maximum drawdown":"{:.2%}"}),hide_index=True,use_container_width=True)
+    st.bar_chart(summary.set_index("Bank")[["Annualized return","Annualized volatility"]])
+    st.subheader("Illustrative portfolio")
+    cov=returns[codes].cov().to_numpy()*252
+    n=len(codes)
+    result=minimize(lambda w: float(w@cov@w),np.ones(n)/n,bounds=[(0,1)]*n,
+                    constraints=[{"type":"eq","fun":lambda w:np.sum(w)-1}],
+                    method="SLSQP",options={"maxiter":1000,"ftol":1e-12})
+    weights=result.x if result.success else np.ones(n)/n
+    weights=np.maximum(weights,0);weights=weights/weights.sum()
+    alloc=pd.DataFrame({"Bank":[BANK_LABELS[c] for c in codes],"Weight":weights})
+    port_ret=float(weights@ann_mean[codes].to_numpy())
+    port_vol=float(np.sqrt(max(weights@cov@weights,0)))
+    a,b,c=st.columns(3)
+    a.metric("Estimated annual return",f"{port_ret:.2%}")
+    b.metric("Annualized volatility",f"{port_vol:.2%}")
+    c.metric("Sharpe",f"{(port_ret-risk_free_rate)/port_vol:.3f}" if port_vol else "—")
+    st.bar_chart(alloc.set_index("Bank").Weight)
+    st.dataframe(alloc.style.format({"Weight":"{:.2%}"}),hide_index=True)
+    st.caption("Minimum-variance weights are long-only and fully invested, estimated from the selected historical sample. Expected returns use arithmetic annualization. Results are sensitive to sample period and synthetic input assumptions.")

@@ -33,7 +33,7 @@ No actual raw Yahoo/NSE market prices are redistributed in this package. The own
 - Six-bank held-out ROC curves, AUC, confusion matrices, accuracy, precision, recall, specificity, F1 and feature importance
 - Chronological train/validation/test separation; probability thresholds selected on validation data
 - CAPM and market attribution, event-study demonstration and data-quality checks
-- Original econometrics, Markov chain, GARCH, CHAID-style tree and explainable AI research modules
+- Six-bank runtime entropy/Gini tree comparison and CHAID-style chi-square screening; six-bank distributed-lag regression; six-bank investment decision support\n- Original econometrics, Markov chain, GARCH, and explainable AI research modules
 - Algorithmic Trading and Advanced Algorithmic Trading Lab for all six banks
 - Entry and exit markers on historical strategy price charts, trade-by-trade ledger, ATR stops, take-profit, trailing stops, dynamic position sizing, transaction-cost/slippage analysis, parameter optimization, market-regime robustness and signal monitoring
 - PDF research report generator and CSV downloads
@@ -135,6 +135,6 @@ This regenerates the six-bank daily prices, OHLCV, signal series, simple strateg
 - Monte Carlo paths resample historical portfolio returns independently; they do not model serial dependence, changing market regimes or tail events beyond those in the sample.
 - Risk contribution is covariance-based. VaR and CVaR are historical estimates, not maximum-loss limits.
 - The ATR trading lab is an educational historical simulation. Entry and exit markers indicate modelled fills; they are not live orders or guaranteed execution prices. Same-bar stop/target ambiguity is handled conservatively.
-- Some specialist legacy econometric, Markov and advanced stability pages retain the original two-bank fitted research sample. The six-bank ML, portfolio/risk, stock-performance and trading modules are the expanded all-six-bank components.
+- Some specialist legacy econometric, Markov and advanced stability pages retain the original two-bank fitted research sample. Entropy/CHAID, distributed-lag and investment decision pages now calculate from the selected bank or all six banks at runtime. The six-bank ML, portfolio/risk, stock-performance and trading modules are the expanded all-six-bank components.
 - Annual fundamentals remain supplied group research inputs; verify source provenance, accounting definitions, units and redistribution rights.
 - No live order routing, investment recommendations or guaranteed execution is provided.

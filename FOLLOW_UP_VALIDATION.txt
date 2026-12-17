@@ -1,0 +1,15 @@
+BankAnalytics follow-up release validation
+Date: 17 December 2026
+
+Python syntax: PASS (18 Python files compiled successfully)
+Six-bank feature preparation: PASS (1,529 usable observations per bank in supplied synthetic demo)
+Six-bank model training: PASS (6 banks x 3 models = 18 fitted model results)
+ROC curve points: 1948
+Held-out predictions: 5508
+Empty optional CHAID split artifact: repaired with a valid CSV header
+Runtime routes updated:
+- Entropy & CHAID tree comparison -> six-bank runtime entropy/Gini and chi-square analysis
+- Distributed lag model -> selected-bank runtime regression for all six banks
+- Investment decision engine -> six-bank scorecard and minimum-variance allocation
+
+Important: Python syntax and model calculations were tested in this environment. A live Streamlit Cloud deployment cannot be tested from this local validation. All public demo prices remain synthetic demonstration data.
