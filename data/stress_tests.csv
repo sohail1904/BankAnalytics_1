@@ -1,0 +1,8 @@
+Scenario,Shock,Portfolio return
+Market beta shock,-0.1,-0.09117402142094108
+Market beta shock,-0.2,-0.18234804284188216
+Market beta shock,-0.3,-0.2735220642628232
+Market beta shock,0.1,0.09117402142094108
+Direct bank shock,-0.1,-0.1
+Direct bank shock,-0.2,-0.2
+Direct bank shock,-0.3,-0.3

@@ -1,0 +1,7 @@
+Bank,Model,Parameters,Train start,Train end,Validation start,Validation end,Test start,Test end
+DHANBANK,Logistic,{'logisticregression__C': 10},2021-02-08,2025-03-07,2025-03-11,2026-01-22,2026-01-26,2026-12-10
+DHANBANK,Decision tree,"{'max_depth': 2, 'min_samples_leaf': 15}",2021-02-08,2025-03-07,2025-03-11,2026-01-22,2026-01-26,2026-12-10
+DHANBANK,Random forest,"{'max_depth': 8, 'max_features': 'sqrt', 'min_samples_leaf': 10}",2021-02-08,2025-03-07,2025-03-11,2026-01-22,2026-01-26,2026-12-10
+CUB,Logistic,{'logisticregression__C': 0.1},2021-02-08,2025-03-07,2025-03-11,2026-01-22,2026-01-26,2026-12-10
+CUB,Decision tree,"{'max_depth': 3, 'min_samples_leaf': 15}",2021-02-08,2025-03-07,2025-03-11,2026-01-22,2026-01-26,2026-12-10
+CUB,Random forest,"{'max_depth': 3, 'max_features': 'sqrt', 'min_samples_leaf': 10}",2021-02-08,2025-03-07,2025-03-11,2026-01-22,2026-01-26,2026-12-10

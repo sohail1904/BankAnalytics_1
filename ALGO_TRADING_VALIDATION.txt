@@ -1,0 +1,10 @@
+Advanced Algorithmic Trading Lab validation — six-bank release
+
+DHANBANK: PASS — 1,550 synthetic OHLCV rows; 29 parameter candidates; 3 regimes; latest signal computed for 2026-12-11.
+CUB: PASS — 1,550 synthetic OHLCV rows; 29 parameter candidates; 3 regimes; latest signal computed for 2026-12-11.
+MAHABANK: PASS — 1,550 synthetic OHLCV rows; 29 parameter candidates; 3 regimes; latest signal computed for 2026-12-11.
+SOUTHBANK: PASS — 1,550 synthetic OHLCV rows; 29 parameter candidates; 3 regimes; latest signal computed for 2026-12-11.
+KARURVYSYA: PASS — 1,550 synthetic OHLCV rows; 29 parameter candidates; 3 regimes; latest signal computed for 2026-12-11.
+KTKBANK: PASS — 1,550 synthetic OHLCV rows; 29 parameter candidates; 3 regimes; latest signal computed for 2026-12-11.
+
+All four strategy families passed the OHLCV backtest smoke tests for all six banks. The ATR price chart includes green simulated entry markers, red simulated exit markers and dashed stop/target levels. No actual exchange or Yahoo Finance prices are included in the public demo dataset.
