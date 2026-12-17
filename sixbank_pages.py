@@ -231,8 +231,26 @@ def render_sixbank_ml(page: str, bank: str, ohlcv: pd.DataFrame, prices: pd.Data
         st.warning("No model results are available for this bank.")
         return
     st.dataframe(selected.drop(columns=["Bank", "Bank name"]), hide_index=True, use_container_width=True)
-    model_name = st.selectbox("Model diagnostics", selected.Model.tolist(), index=2 if "Random Forest" in selected.Model.tolist() else 0,
-                              key="sixbank_ml_model")
+    preferred_model = {
+        "Logistic regression diagnostics": "Logistic Regression",
+        "Decision tree & explainable AI": "Decision Tree",
+        "Ensemble & walk-forward validation": "Random Forest",
+        "Model Calibration & Monitoring": "Random Forest",
+    }.get(page)
+    preferred_index = selected.Model.tolist().index(preferred_model) if preferred_model in selected.Model.tolist() else (2 if "Random Forest" in selected.Model.tolist() else 0)
+    if page in ["Logistic regression diagnostics", "Decision tree & explainable AI"]:
+        model_name = preferred_model
+        st.info(f"This module is focused on {model_name}; the six-bank comparison above remains available for context.")
+    else:
+        model_name = st.selectbox("Model diagnostics", selected.Model.tolist(), index=preferred_index,
+                                  key=f"sixbank_ml_model_{page}")
+    if page == "Ensemble & walk-forward validation":
+        st.subheader("Cross-model comparison for the selected bank")
+        st.bar_chart(selected.set_index("Model")[["Validation AUC", "Test AUC", "Accuracy", "F1"]])
+        st.caption("Validation AUC is used for model selection; final test AUC is reported only after selection.")
+    elif page == "Model Calibration & Monitoring":
+        st.subheader("Probability calibration and monitoring")
+        st.caption("Calibration compares predicted probabilities with observed positive-return frequency on the held-out test sample.")
     roc = roc_data.loc[(roc_data.Bank.eq(bank)) & (roc_data.Model.eq(model_name))]
     if not roc.empty:
         st.subheader(f"ROC curve — {model_name}")
@@ -253,7 +271,50 @@ def render_sixbank_ml(page: str, bank: str, ohlcv: pd.DataFrame, prices: pd.Data
             "has stronger ability to rank positive-return sessions above non-positive sessions. The dashed diagonal "
             "represents random ranking; performance below it is no better than chance and may be directionally inverted."
         )
+    if page == "Decision tree & explainable AI":
+        st.subheader("Interpretable decision-tree structure")
+        try:
+            import matplotlib.pyplot as plt
+            from sklearn.tree import plot_tree
+            training_frame = _feature_frame(ohlcv, prices, bank)
+            cutoff = int(len(training_frame) * .60)
+            training = training_frame.iloc[:max(cutoff-1, 1)]
+            explain_tree = DecisionTreeClassifier(
+                criterion="gini", max_depth=3, min_samples_leaf=20,
+                class_weight="balanced", random_state=42
+            )
+            explain_tree.fit(training[FEATURES], training["Target"])
+            fig, ax = plt.subplots(figsize=(18, 8))
+            plot_tree(explain_tree, feature_names=FEATURES,
+                      class_names=["Non-positive", "Positive"],
+                      filled=True, rounded=True, proportion=True,
+                      impurity=True, ax=ax, fontsize=7)
+            ax.set_title(f"{BANK_LABELS[bank]} — shallow explanatory tree (training sample)")
+            st.pyplot(fig, clear_figure=True)
+            plt.close(fig)
+            st.caption("This shallow tree is an explanatory view fitted on the chronological training partition; it is not the separately evaluated deeper model or a live decision rule.")
+        except Exception as exc:
+            st.warning(f"Tree diagram could not be rendered: {exc}")
     pred = predictions.loc[(predictions.Bank.eq(bank)) & (predictions.Model.eq(model_name))]
+    if page == "Model Calibration & Monitoring" and not pred.empty:
+        cal = pred.copy()
+        cal["Probability bucket"] = pd.cut(cal["Probability"], bins=np.linspace(0, 1, 11), include_lowest=True, duplicates="drop")
+        calibration = cal.groupby("Probability bucket", observed=False).agg(
+            **{"Mean predicted probability": ("Probability", "mean"),
+               "Observed positive rate": ("Actual", "mean"),
+               "Observations": ("Actual", "size")}
+        ).dropna().reset_index()
+        if not calibration.empty:
+            st.dataframe(calibration, hide_index=True, use_container_width=True)
+            cal_long = calibration.melt("Probability bucket", var_name="Measure", value_name="Rate")
+            st.altair_chart(alt.Chart(cal_long).mark_line(point=True).encode(
+                x=alt.X("Probability bucket:N", title="Predicted-probability decile"),
+                y=alt.Y("Rate:Q", scale=alt.Scale(domain=[0, 1])), color="Measure:N",
+                tooltip=["Probability bucket", "Measure", "Rate"]
+            ).properties(height=260), use_container_width=True)
+        brier = float(np.mean((pred["Probability"] - pred["Actual"]) ** 2))
+        st.metric("Brier score (lower is better)", f"{brier:.4f}")
+        st.caption("Calibration uses the held-out test predictions for reporting only; no model or threshold is tuned on this sample.")
     if not pred.empty:
         row = selected.loc[selected.Model.eq(model_name)].iloc[0]
         cm = pd.DataFrame([[row.TN, row.FP], [row.FN, row.TP]],

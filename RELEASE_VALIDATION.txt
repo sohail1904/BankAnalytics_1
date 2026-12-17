@@ -1,7 +1,12 @@
-BANKANALYTICS RELEASE VALIDATION
-Python files checked: 18
-Python syntax errors: 0
-Data banks: CUB, DHANBANK, KARURVYSYA, KTKBANK, MAHABANK, SOUTHBANK
-Six-bank ML metrics file exists: True
-Six-bank ROC file exists: True
-Requirements file exists: True
+BANKANALYTICS FINAL REPAIR VALIDATION
+Python syntax: PASS (all project .py files)
+Six-bank daily OHLCV coverage: PASS
+Six-bank daily price and NIFTY coverage: PASS
+Six-bank common-return coverage: PASS
+Six-bank model metrics: 18 rows (3 classifiers × 6 banks)
+Six-bank ROC data: present
+Markov Chain all-bank fallback: implemented
+Combined Trading all-bank OHLCV fallback: implemented
+Machine Learning module differentiation: implemented
+Entropy / CHAID legacy scope guard: implemented
+Run `python VERIFY_RELEASE.py` to repeat structural checks.

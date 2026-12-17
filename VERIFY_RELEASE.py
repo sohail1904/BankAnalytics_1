@@ -19,4 +19,11 @@ assert "NIFTY" in prices.columns and "NIFTY" in returns.columns, "NIFTY benchmar
 assert all(c in ohlcv.columns for c in ["Date", "Bank", "Open", "High", "Low", "Close", "Volume"])
 assert len(ohlcv) >= 6 * 150, "Insufficient OHLCV rows"
 assert len(returns) >= 150, "Insufficient common-return rows"
-print("PASS: Python syntax, six-bank OHLCV, daily prices, common returns and NIFTY benchmark.")
+metrics = pd.read_csv(ROOT / "data" / "six_bank_ml_metrics.csv")
+assert set(metrics["Bank"].unique()) == BANKS, "Six-bank ML metrics do not cover all six banks"
+assert metrics.groupby("Bank")["Model"].nunique().eq(3).all(), "Each bank must have three evaluated classifiers"
+assert {"FPR", "TPR", "Bank", "Model"}.issubset(pd.read_csv(ROOT / "data" / "six_bank_ml_roc.csv").columns), "Six-bank ROC data is incomplete"
+assert "Markov chain" in (ROOT / "extra_pages.py").read_text(), "Markov repair missing"
+assert "Combined trading & mean reversion" in (ROOT / "extra_pages.py").read_text(), "Combined trading repair missing"
+assert "Model Calibration & Monitoring" in (ROOT / "sixbank_pages.py").read_text(), "ML module differentiation missing"
+print("PASS: syntax, six-bank OHLCV/prices/returns, three ML models per bank, ROC data and repaired page routing.")
