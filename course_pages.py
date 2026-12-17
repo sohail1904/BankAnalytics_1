@@ -7,7 +7,8 @@ COURSE_PAGES=['Logistic regression diagnostics','Entropy & CHAID tree comparison
 F=Path(__file__).parent/'figures'
 def render_course(page,bank,load,download):
  def subset(name):
-  d=load('course_'+name);return d.loc[d.Bank==bank].copy()
+  d=load('course_'+name)
+  return d.loc[d.Bank==bank].copy() if 'Bank' in d.columns else d.copy()
  if page==COURSE_PAGES[0]:
   st.header('Logistic regression: probability, odds and multicollinearity')
   st.caption('Training-only standardization; chronological 70/15/15 split with purged boundaries. Target is next-session positive return.')
@@ -16,7 +17,11 @@ def render_course(page,bank,load,download):
   v=subset('vif');st.dataframe(v,hide_index=True);st.bar_chart(v.set_index('Feature').VIF);a=v.loc[v.VIF.idxmax()];interpretation(f'{a.Feature} has the largest VIF ({a.VIF:.2f}). Values above 5 or 10 are common warning heuristics; correlated indicators can destabilize individual coefficient interpretations. Regularization was retained.');download(v,'course_vif')
   m=subset('metrics');s=st.selectbox('Classifier threshold comparison',m.Model.unique());q=m[(m.Model==s)&(m['Threshold type']=='Fixed')];st.dataframe(m[m.Model==s],hide_index=True);st.line_chart(q.set_index('Threshold')[['Sensitivity','Specificity','Accuracy','F1']]);lo,hi=q.iloc[0],q.iloc[-1];interpretation(f'For {s}, raising the cutoff from {lo.Threshold:.2f} to {hi.Threshold:.2f} changes sensitivity from {lo.Sensitivity:.1%} to {hi.Sensitivity:.1%} and specificity from {lo.Specificity:.1%} to {hi.Specificity:.1%}. Fixed thresholds are diagnostic; the operating cutoff is selected on validation data, not the test set.');download(m,'course_threshold_metrics')
  elif page==COURSE_PAGES[1]:
-  st.header('Gini, entropy and CHAID-style trees');st.caption('Separate classroom comparison; the established trading and ensemble models retain their original fitted settings. Random forest re-tunes tree count (120/300/500) at fixed depth 3 and leaf size 15.')
+  st.header('Gini, entropy and CHAID-style trees')
+  if bank not in ['DHANBANK','CUB']:
+   st.warning('The saved classroom entropy/CHAID tree artifacts were fitted only for Dhanlaxmi Bank and City Union Bank. The six-bank Logistic Regression, Decision Tree and Random Forest evaluation is available in the separate Machine Learning workspace.')
+   return
+  st.caption('Separate classroom comparison; the established trading and ensemble models retain their original fitted settings. Random forest re-tunes tree count (120/300/500) at fixed depth 3 and leaf size 15.')
   m=subset('metrics');q=m[(m['Threshold type']=='Fixed')&(m.Threshold==.5)];st.dataframe(q,hide_index=True);st.bar_chart(q.set_index('Model')[['Accuracy','Test AUC','F1']]);best=q.loc[q['Validation AUC'].idxmax()];interpretation(f'{best.Model} has the highest validation AUC ({best["Validation AUC"]:.3f}); test AUC {best["Test AUC"]:.3f}. All classifiers use identical chronological samples. AUC near 0.50 indicates weak discrimination.')
   st.latex(r'H=-\sum p_i\log_2 p_i,\qquad IG=H_{parent}-\sum_k(n_k/n)H_k');n=subset('entropy_nodes');st.image(str(F/f'course_entropy_{bank}.png'));a=n.iloc[0];interpretation(f'The trained entropy tree root uses {a.Feature}; parent entropy {a.Entropy:.3f} bits and information gain {a["Information gain"]:.4f}. Leaf probabilities are training class proportions.');st.dataframe(n,hide_index=True)
   c=subset('candidate_splits');b=c.sort_values('Information gain',ascending=False).iloc[0];st.dataframe(c.sort_values('Information gain',ascending=False),hide_index=True);st.bar_chart(c.groupby('Feature')['Information gain'].max());interpretation(f'Among the displayed quantile-based candidates, {b.Feature} at {b.Threshold:.5g} gives the largest information gain ({b["Information gain"]:.4f}). The chi-square p-values are exploratory, not causal evidence. The fitted tree searches more thresholds.')

@@ -152,13 +152,16 @@ if page == "Exploratory data analysis":
     render_sixbank_eda(bank, load("ohlcv"), load("daily_prices"))
 
 elif page in ["Machine learning & evaluation", "Logistic regression diagnostics",
-            "Entropy & CHAID tree comparison", "Decision tree & explainable AI",
-            "Ensemble & walk-forward validation", "Model Calibration & Monitoring"]:
+            "Decision tree & explainable AI", "Ensemble & walk-forward validation",
+            "Model Calibration & Monitoring"]:
     render_sixbank_ml(page, bank, load("ohlcv"), load("daily_prices"))
 
 elif page in ["Portfolio optimization", "Goal programming", "Classroom portfolio simulation",
               "Risk & Monte Carlo", "Dynamic portfolio rebalancing", "Portfolio Risk Contribution"]:
     render_sixbank_portfolio(page, load("common_returns"), rf)
+
+elif page == "Entropy & CHAID tree comparison":
+    render_course(page, bank, load, download)
 
 elif page in ENHANCEMENT_PAGES:
     render_enhancement(page, bank, load, dated, rf)
