@@ -9,7 +9,7 @@ from advanced_pages import render_advanced, PAGES
 from course_pages import render_course, COURSE_PAGES
 from enhancement_pages import render_enhancement, ENHANCEMENT_PAGES
 from algo_trading_pages import render_algo_lab
-from sixbank_pages import BANK_CODES, BANK_LABELS as SIX_BANK_LABELS, render_sixbank_eda, render_sixbank_ml, render_sixbank_portfolio
+from sixbank_pages import BANK_CODES, BANK_LABELS as SIX_BANK_LABELS, render_sixbank_eda, render_sixbank_ml, render_sixbank_portfolio, render_sixbank_entropy, render_sixbank_lag, render_sixbank_decision
 from market_data import (
     build_session_frames, fetch_yahoo_ohlcv, yahoo_public_display_authorized,
 )
@@ -39,7 +39,11 @@ def load_base(name: str) -> pd.DataFrame:
     path = DATA / f"{name}.csv"
     if not path.exists():
         raise FileNotFoundError(f"Required project dataset not found: {path.name}")
-    return pd.read_csv(path)
+    try:
+        return pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        # Empty optional research artefacts must not crash unrelated modules.
+        return pd.DataFrame()
 
 @st.cache_data(ttl=3600, show_spinner="Fetching licensed Yahoo Finance data…")
 def fetch_yahoo_cached(period: str) -> dict[str, pd.DataFrame]:
@@ -161,7 +165,13 @@ elif page in ["Portfolio optimization", "Goal programming", "Classroom portfolio
     render_sixbank_portfolio(page, load("common_returns"), rf)
 
 elif page == "Entropy & CHAID tree comparison":
-    render_course(page, bank, load, download)
+    render_sixbank_entropy(bank, load("ohlcv"), load("daily_prices"))
+
+elif page == "Distributed lag model":
+    render_sixbank_lag(bank, load("daily_prices"))
+
+elif page == "Investment decision engine":
+    render_sixbank_decision(load("daily_prices"), rf)
 
 elif page in ENHANCEMENT_PAGES:
     render_enhancement(page, bank, load, dated, rf)
